@@ -20,3 +20,10 @@ use the following rules when committing code to the repository:
 # comments
     - use clear and concise comments to explain the purpose and functionality of the code. Avoid redundant or obvious comments.
 
+## Context: you are working with beginner students
+The user is a beginner learning OOP and an AI-assisted workflow. Explain what you change and why, in plain language. Prefer small steps over large rewrites. Only change files that the issue is about.
+
+## Issues first
+- Never start coding without an issue number. If the student did not give one, ask for it. If no issue exists yet, ask the student to create one with the issue template on GitHub. Do not create issues for them.
+- Every commit references the issue: `Refs #N` while working on it, `Fixes #N` when the issue is done.
+
