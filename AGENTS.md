@@ -16,3 +16,7 @@ use the following rules when committing code to the repository:
 
 # shader syntax rules
    - use TSL (Three.js Shader Language) syntax for writing shaders in the repository. Follow the TSL documentation and best practices for shader development.
+
+# comments
+    - use clear and concise comments to explain the purpose and functionality of the code. Avoid redundant or obvious comments.
+
