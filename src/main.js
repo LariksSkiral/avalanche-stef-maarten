@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { createEnvironment } from './environment.js'
 
 const canvas = document.querySelector('#app')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -14,11 +15,9 @@ camera.position.set(2, 2, 4)
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
 
-const cube = new THREE.Mesh(
-  new THREE.BoxGeometry(1, 1, 1),
-  new THREE.MeshStandardMaterial({ color: 0x4f9dff })
-)
-scene.add(cube)
+createEnvironment(scene)
+
+
 
 scene.add(new THREE.AmbientLight(0xffffff, 0.4))
 const light = new THREE.DirectionalLight(0xffffff, 2)
@@ -34,9 +33,7 @@ function resize() {
 window.addEventListener('resize', resize)
 resize()
 
-const clock = new THREE.Clock()
 renderer.setAnimationLoop(() => {
-  cube.rotation.y += clock.getDelta() * 0.8
   controls.update()
   renderer.render(scene, camera)
 })
