@@ -4,6 +4,9 @@ import * as THREE from 'three'
 const materials = {
   snow: new THREE.MeshStandardMaterial({ color: 0xeaf2fa, flatShading: true }),
   trail: new THREE.MeshStandardMaterial({ color: 0xb9c3cf, flatShading: true }),
+  slope: new THREE.MeshStandardMaterial({ color: 0xcddbe8, flatShading: true }),
+  pine: new THREE.MeshStandardMaterial({ color: 0x2f5d50, flatShading: true }),
+  trunk: new THREE.MeshStandardMaterial({ color: 0x5a4332, flatShading: true }),
 }
 
 // Foreground: a big flat snowy ground.
@@ -50,6 +53,101 @@ function createTrail() {
   return trail
 }
 
+// Each slope is a low hill: where it stands (x, z), how wide (radius) and how high (height).
+// Negative x is left of the trail, positive x is right. Negative z is further away.
+const slopes = [
+  { x: -10, z: -8, radius: 6, height: 4 },
+  { x: -16, z: -20, radius: 9, height: 6 },
+  { x: -11, z: -32, radius: 7, height: 4.5 },
+  { x: -18, z: -46, radius: 10, height: 7 },
+  { x: 9, z: -12, radius: 6, height: 3.5 },
+  { x: 15, z: -24, radius: 9, height: 6 },
+  { x: 10, z: -38, radius: 7, height: 4.5 },
+  { x: 17, z: -52, radius: 10, height: 7 },
+]
+
+// Midground: nearby hills on both sides of the trail.
+function createSlopes() {
+  const group = new THREE.Group()
+  group.name = 'slopes'
+
+  slopes.forEach((slope) => {
+    // A cone with only 5 sides looks like an angular, low-poly hill.
+    // The geometry is made 1 high and 1 wide, then stretched with scale.
+    const geometry = new THREE.ConeGeometry(1, 1, 5)
+    const hill = new THREE.Mesh(geometry, materials.slope)
+    hill.scale.set(slope.radius, slope.height, slope.radius)
+    // A cone is centered on its middle, so lift it by half its height to rest on the ground.
+    hill.position.set(slope.x, slope.height / 2, slope.z)
+    group.add(hill)
+  })
+
+  return group
+}
+
+// Each tree: where it stands (x, z) and how big it is (scale, 1 = normal).
+const trees = [
+  { x: -5, z: 2, scale: 1 },
+  { x: -6.5, z: -4, scale: 1.2 },
+  { x: -8.5, z: -8, scale: 0.9 },
+  { x: -4.8, z: -10, scale: 1.1 },
+  { x: -7, z: -15, scale: 1.3 },
+  { x: -5.5, z: -21, scale: 1 },
+  { x: -8, z: -27, scale: 1.2 },
+  { x: -5, z: -33, scale: 0.9 },
+  { x: -7.5, z: -39, scale: 1.3 },
+  { x: -6, z: -45, scale: 1.1 },
+  { x: 4, z: 0, scale: 1.1 },
+  { x: 8.5, z: -3, scale: 0.9 },
+  { x: 5.5, z: -6, scale: 1.2 },
+  { x: 4.5, z: -13, scale: 1 },
+  { x: 7, z: -18, scale: 1.3 },
+  { x: 5, z: -24, scale: 1.1 },
+  { x: 8, z: -30, scale: 1 },
+  { x: 4.8, z: -36, scale: 1.2 },
+  { x: 7, z: -42, scale: 0.9 },
+  { x: 5.5, z: -48, scale: 1.3 },
+]
+
+// Midground: pine forest along the trail. A tree is a trunk with two cones stacked on top.
+function createForest() {
+  const forest = new THREE.Group()
+  forest.name = 'forest'
+
+  // These shapes are created once and shared by every tree.
+  const trunkGeometry = new THREE.CylinderGeometry(0.15, 0.2, 1, 5)
+  const lowerGeometry = new THREE.ConeGeometry(1.1, 2.2, 6)
+  const upperGeometry = new THREE.ConeGeometry(0.8, 1.8, 6)
+
+  trees.forEach((treeData) => {
+    const tree = new THREE.Group()
+
+    const trunk = new THREE.Mesh(trunkGeometry, materials.trunk)
+    trunk.position.y = 0.5
+
+    const lower = new THREE.Mesh(lowerGeometry, materials.pine)
+    lower.position.y = 2
+
+    const upper = new THREE.Mesh(upperGeometry, materials.pine)
+    upper.position.y = 3.2
+
+    tree.add(trunk, lower, upper)
+    // Scaling the group scales trunk and cones together.
+    tree.scale.setScalar(treeData.scale)
+    tree.position.set(treeData.x, 0, treeData.z)
+    forest.add(tree)
+  })
+
+  return forest
+}
+
+function createMidground() {
+  const midground = new THREE.Group()
+  midground.name = 'midground'
+  midground.add(createSlopes(), createForest())
+  return midground
+}
+
 function createForeground() {
   const foreground = new THREE.Group()
   foreground.name = 'foreground'
@@ -57,7 +155,8 @@ function createForeground() {
   return foreground
 }
 
-// Adds the environment to the existing scene. Midground and background follow in later phases.
+// Adds the environment to the existing scene. The background follows in a later phase.
 export function createEnvironment(scene) {
   scene.add(createForeground())
+  scene.add(createMidground())
 }
