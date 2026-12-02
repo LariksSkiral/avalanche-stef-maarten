@@ -64,7 +64,8 @@ const slopes = [
   { x: -16, z: -20, radius: 9, height: 6 },
   { x: -11, z: -32, radius: 7, height: 4.5 },
   { x: -18, z: -46, radius: 10, height: 7 },
-  { x: 9, z: -12, radius: 6, height: 3.5 },
+  // Avalanche slope: tall and wide enough that its left foot reaches the trail edge (x ~ 0).
+  { x: 9, z: -14, radius: 9, height: 10 },
   { x: 15, z: -24, radius: 9, height: 6 },
   { x: 10, z: -38, radius: 7, height: 4.5 },
   { x: 17, z: -52, radius: 10, height: 7 },

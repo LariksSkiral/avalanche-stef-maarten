@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { createEnvironment } from './environment.js'
+import { createAvalanche, createAvalancheAnimation } from './avalanche.js'
 
 const canvas = document.querySelector('#app')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -18,6 +19,29 @@ controls.enableDamping = true
 
 
 createEnvironment(scene)
+
+// Position and path of the avalanche are set in avalancheAnimation.js (the first control point is the start).
+const avalanche = createAvalanche()
+avalanche.scale.setScalar(1)
+scene.add(avalanche)
+
+// Paused on purpose: scroll will control it later with avalancheTimeline.progress(0..1).
+const avalancheTimeline = createAvalancheAnimation(avalanche)
+// Temporary, for testing in the browser console: avalancheTimeline.play(), .reverse(), .progress(0.5)
+window.avalancheTimeline = avalancheTimeline
+
+// Temporary test control: spacebar plays the avalanche, pressing it again resets it to the start.
+window.addEventListener('keydown', (event) => {
+  if (event.code !== 'Space') return
+  event.preventDefault() // stops the page from scrolling
+
+  if (avalancheTimeline.progress() === 0) {
+    avalancheTimeline.play()
+  } else {
+    // pause() first, so a running animation stops before it jumps back to the start
+    avalancheTimeline.pause().progress(0)
+  }
+})
 
 
 
