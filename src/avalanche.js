@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import gsap from 'gsap'
 
 // Placeholder: slightly whiter than the slope so the avalanche stands out against it.
 const snowMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true })
@@ -47,4 +48,57 @@ export function createAvalanche() {
   })
 
   return avalanche
+}
+
+// How long the whole slide takes, in seconds. Change this to make the avalanche faster or slower.
+const DURATION = 6
+
+// Easing curve: 'power2.in' starts slow and keeps speeding up. Other options: 'power1.in' (gentler),
+// 'power3.in' (more dramatic), 'none' (constant speed).
+const EASE = 'power2.in'
+
+// The path the avalanche follows, as [x, y, z] points. Together they form the trajectory.
+// The right-hand slope is a cone with its center at (x 9, z -14), and the flat side facing the trail
+// runs in the direction (-0.951, -0.309). The first four points follow that flat side downhill,
+// lying on the surface (height = 10 * (1 - distance / 7.28)) with 0.3 added so the snow rests on top of it.
+// The last points cross the flat ground to the trail. Change a point to bend the path.
+const controlPoints = [
+  [6.15, 6.2, -14.93], // top of the slope: where the avalanche starts
+  [4.72, 4.1, -15.39],
+  [3.29, 2.1, -15.85],
+  [2.08, 0.9, -16.25], // foot of the slope: the snow now rests on the ground (y 0.9 = about half a chunk)
+  [0.6, 0.9, -16.7],
+  [-0.7, 0.9, -17.4], // the trail
+]
+
+// Moves the avalanche along a curve with a GSAP timeline.
+// The timeline starts paused, so it can be controlled later with timeline.progress(0..1) (for example by scroll).
+export function createAvalancheAnimation(avalanche) {
+  // CatmullRomCurve3 draws a smooth curve that passes through every control point,
+  // so the avalanche does not move in sharp zigzags between points.
+  const curve = new THREE.CatmullRomCurve3(
+    controlPoints.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+  )
+
+  // GSAP animates this plain number. The curve turns it into a position.
+  const state = { progress: 0 }
+
+  function updatePosition() {
+    // getPointAt spreads the points by distance along the curve, so equal progress steps
+    // are equal distances. (getPoint would speed up and slow down depending on point spacing.)
+    avalanche.position.copy(curve.getPointAt(state.progress))
+  }
+
+  const timeline = gsap.timeline({ paused: true })
+  timeline.to(state, {
+    progress: 1,
+    duration: DURATION,
+    ease: EASE,
+    onUpdate: updatePosition,
+  })
+
+  // Place the avalanche at the start of the curve before anything plays.
+  updatePosition()
+
+  return timeline
 }
