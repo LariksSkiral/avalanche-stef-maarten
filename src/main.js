@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { createEnvironment } from './environment.js'
+import { createAvalanche } from './avalanche.js'
 
 const canvas = document.querySelector('#app')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -18,6 +19,15 @@ controls.enableDamping = true
 
 
 createEnvironment(scene)
+
+// The avalanche starts near the top of the right-hand slope.
+// The slope is a 5-sided cone (center x 9, z -14). Its flat side that faces the trail points towards
+// 252 degrees around the cone, so the avalanche sits on the middle of that flat side, not on a corner line.
+// Change position to move all chunks, scale to make the whole mass bigger or smaller.
+const avalanche = createAvalanche()
+avalanche.position.set(6.15, 6.2, -14.9)
+avalanche.scale.setScalar(1)
+scene.add(avalanche)
 
 
 
