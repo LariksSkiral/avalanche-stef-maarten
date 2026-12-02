@@ -7,11 +7,15 @@ const materials = {
   slope: new THREE.MeshStandardMaterial({ color: 0xcddbe8, flatShading: true }),
   pine: new THREE.MeshStandardMaterial({ color: 0x2f5d50, flatShading: true }),
   trunk: new THREE.MeshStandardMaterial({ color: 0x5a4332, flatShading: true }),
+  // The far row is lighter and bluer than the near row: distant things look hazier, which adds depth.
+  rockNear: new THREE.MeshStandardMaterial({ color: 0x6f819a, flatShading: true }),
+  rockFar: new THREE.MeshStandardMaterial({ color: 0x95a6bd, flatShading: true }),
+  peakSnow: new THREE.MeshStandardMaterial({ color: 0xf4f8fc, flatShading: true }),
 }
 
 // Foreground: a big flat snowy ground.
 function createGround() {
-  const geometry = new THREE.PlaneGeometry(200, 200)
+  const geometry = new THREE.PlaneGeometry(400, 400)
   // PlaneGeometry is vertical (XY) by default; rotate it so it lies flat (XZ).
   geometry.rotateX(-Math.PI / 2)
 
@@ -155,8 +159,70 @@ function createForeground() {
   return foreground
 }
 
-// Adds the environment to the existing scene. The background follows in a later phase.
+// One mountain: a big 5-sided cone (the rock) with a smaller cone on top (the snowy peak).
+function createMountain(data, rockMaterial) {
+  const mountain = new THREE.Group()
+
+  const rock = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 5), rockMaterial)
+  rock.scale.set(data.radius, data.height, data.radius)
+  rock.position.y = data.height / 2
+
+  // The snow cap is the top 35% of the mountain: the same cone shape, just smaller.
+  const capShare = 0.35
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 5), materials.peakSnow)
+  // The cap is 3% wider than the rock, so it sits just outside it and doesn't flicker (z-fighting).
+  cap.scale.set(data.radius * capShare * 1.03, data.height * capShare, data.radius * capShare * 1.03)
+  // Place the cap so its tip is exactly at the tip of the rock.
+  cap.position.y = data.height - (data.height * capShare) / 2
+
+  mountain.add(rock, cap)
+  mountain.position.set(data.x, 0, data.z)
+  // Turning each mountain differently stops the row from looking copy-pasted.
+  mountain.rotation.y = THREE.MathUtils.degToRad(data.angle)
+  return mountain
+}
+
+// Each mountain: where it stands (x, z), how wide (radius), how high (height) and how much it is turned (angle).
+// The coordinates are spread out unevenly on purpose, so the mountains look natural.
+// They cover the front and both sides of the scene, but not behind the camera.
+const nearMountains = [
+  { x: -95, z: -10, radius: 28, height: 32, angle: 0 },
+  { x: -85, z: -45, radius: 30, height: 36, angle: 20 },
+  { x: -62, z: -80, radius: 32, height: 30, angle: 40 },
+  { x: -35, z: -92, radius: 26, height: 38, angle: 10 },
+  { x: -8, z: -85, radius: 30, height: 34, angle: 30 },
+  { x: 28, z: -98, radius: 28, height: 40, angle: 50 },
+  { x: 58, z: -82, radius: 32, height: 32, angle: 15 },
+  { x: 82, z: -50, radius: 30, height: 36, angle: 35 },
+  { x: 98, z: -12, radius: 28, height: 30, angle: 5 },
+]
+
+// The far mountains are bigger and further away.
+const farMountains = [
+  { x: -120, z: -60, radius: 44, height: 58, angle: 15 },
+  { x: -100, z: -105, radius: 46, height: 62, angle: 35 },
+  { x: -62, z: -130, radius: 42, height: 66, angle: 0 },
+  { x: -22, z: -142, radius: 46, height: 56, angle: 25 },
+  { x: 20, z: -135, radius: 44, height: 62, angle: 45 },
+  { x: 58, z: -148, radius: 42, height: 58, angle: 10 },
+  { x: 95, z: -118, radius: 46, height: 64, angle: 30 },
+  { x: 122, z: -70, radius: 44, height: 56, angle: 20 },
+]
+
+// Background: two groups of big mountains behind and beside the trail.
+function createBackground() {
+  const background = new THREE.Group()
+  background.name = 'background'
+
+  nearMountains.forEach((data) => background.add(createMountain(data, materials.rockNear)))
+  farMountains.forEach((data) => background.add(createMountain(data, materials.rockFar)))
+
+  return background
+}
+
+// Adds the environment to the existing scene.
 export function createEnvironment(scene) {
   scene.add(createForeground())
   scene.add(createMidground())
+  scene.add(createBackground())
 }

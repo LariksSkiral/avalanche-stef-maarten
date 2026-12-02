@@ -9,11 +9,13 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x111111)
 
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100)
-camera.position.set(2, 2, 4)
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 500)
+camera.position.set(-0.5, 1.4, 10.13)
+
 
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
+
 
 createEnvironment(scene)
 
