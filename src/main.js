@@ -1,7 +1,11 @@
 import * as THREE from 'three'
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { createEnvironment } from './environment.js'
 import { createAvalanche, createAvalancheAnimation } from './avalanche.js'
+import { createWalkingSystem } from './walking.js'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const canvas = document.querySelector('#app')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -10,15 +14,26 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x111111)
 
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 500)
-camera.position.set(-0.5, 1.4, 10.13)
-
-
-const controls = new OrbitControls(camera, canvas)
-controls.enableDamping = true
-
+// A narrower field of view keeps the trail and trees in a more human-scale frame.
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500)
 
 createEnvironment(scene)
+const walkingSystem = createWalkingSystem(scene, camera)
+walkingSystem.setProgress(0)
+
+// ScrollTrigger scrubs one shared value so camera movement and footprint visibility stay synchronized.
+const walkingProgress = { value: 0 }
+gsap.to(walkingProgress, {
+  value: 1,
+  ease: 'none',
+  onUpdate: () => walkingSystem.setProgress(walkingProgress.value),
+  scrollTrigger: {
+    trigger: '#scroll-track',
+    start: 'top top',
+    end: 'bottom bottom',
+    scrub: true,
+  },
+})
 
 // Position and path of the avalanche are set in avalancheAnimation.js (the first control point is the start).
 const avalanche = createAvalanche()
@@ -59,7 +74,13 @@ function resize() {
 window.addEventListener('resize', resize)
 resize()
 
-renderer.setAnimationLoop(() => {
-  controls.update()
+// Frame delta keeps the camera follow smooth across different refresh rates and long pauses.
+let previousFrameTime = null
+renderer.setAnimationLoop((time) => {
+  const deltaSeconds = previousFrameTime === null
+    ? 0
+    : Math.max(0, Math.min((time - previousFrameTime) / 1000, 0.1))
+  previousFrameTime = time
+  walkingSystem.update(deltaSeconds)
   renderer.render(scene, camera)
 })
